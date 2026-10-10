@@ -3,14 +3,11 @@
 // when it breaks (scripts/alert.mjs) - renaming one closes the old issue
 // and opens a new one.
 
-// The Flarum forum: champis.dev (test site, password-protected) until the
-// launch, then champis.net - set the repository variable CHAMPIS_URL then
-// (Settings > Secrets and variables > Actions > Variables).
+// The Flarum forum, champis.net since the 2026-10-10 launch. CHAMPIS_URL
+// (environment, or the repository variable of the same name) points the
+// tests at another instance, e.g. the local ddev one.
 export const champis = {
-  url: process.env.CHAMPIS_URL || 'https://champis.dev',
-  // "user:password" of champis.dev's .htaccess (secret CHAMPIS_HTTP_AUTH);
-  // not needed once on champis.net.
-  httpAuth: process.env.CHAMPIS_HTTP_AUTH || '',
+  url: process.env.CHAMPIS_URL || 'https://champis.net',
   // A frequently determined species, for the species pages.
   species: { id: 2525710, name: 'Hygrophoropsis aurantiaca' },
   searchTerm: 'bolet',

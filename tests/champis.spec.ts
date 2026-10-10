@@ -2,13 +2,10 @@ import { expect, test } from '@playwright/test';
 import { champis, hostOf } from '../sites';
 import { collectPageErrors, expectValidCertificate, openPage } from './helpers';
 
-const [username, ...rest] = champis.httpAuth.split(':');
 const origin = new URL(champis.url).origin;
 
 test.use({
   baseURL: champis.url,
-  // champis.dev's .htaccess password, sent to champis.dev only.
-  httpCredentials: champis.httpAuth ? { username, password: rest.join(':'), origin, send: 'always' } : undefined,
   // Local runs against ddev's self-signed certificate.
   ignoreHTTPSErrors: origin.endsWith('.ddev.site'),
 });

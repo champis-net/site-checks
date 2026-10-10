@@ -45,7 +45,6 @@ jobs:
         run: npx playwright test
         env:
           CHAMPIS_URL: ${{ vars.CHAMPIS_URL }}
-          CHAMPIS_HTTP_AUTH: ${{ secrets.CHAMPIS_HTTP_AUTH }}
 
       - name: Issues
         if: ${{ !cancelled() }}
