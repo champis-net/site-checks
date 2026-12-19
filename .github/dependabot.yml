@@ -1,0 +1,29 @@
+# Keeps Playwright and the workflow's actions up to date: once a month, one
+# pull request per ecosystem, which the workflow tests against the sites
+# before merging (checks.yml, pull_request).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    # A release is only proposed a week after it's out.
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ['*']
+    ignore:
+      # Follows the Node.js version of the workflow (setup-node), not the latest.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']

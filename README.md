@@ -51,6 +51,13 @@ aussi le titre de son issue). Un site WordPress qui a d'autres choses à
 vérifier (mycolim.fr) : les deux, avec le même nom - ses tests vont dans la
 même issue.
 
+## Mises à jour
+
+Une fois par mois, Dependabot propose une pull request pour Playwright
+et une pour les actions du workflow (`.github/dependabot.yml`), une
+semaine au moins après leur sortie. Le workflow lance alors les tests sur
+la pull request, sans ouvrir d'issue : verte, elle peut être fusionnée.
+
 ## En local
 
     npm ci

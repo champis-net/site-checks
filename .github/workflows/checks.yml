@@ -5,6 +5,9 @@ on:
     # Every 30 minutes, at :07 and :37 - off the hour, which GitHub delays the most.
     - cron: '7,37 * * * *'
   workflow_dispatch:
+  # A pull request (Dependabot's updates, say) runs the tests too, to check
+  # the change before merging: no issues then, but the run fails with them.
+  pull_request:
 
 permissions:
   contents: read
@@ -12,17 +15,19 @@ permissions:
   actions: write # keepalive step below
 
 concurrency:
-  group: checks
-  cancel-in-progress: false
+  # One monitoring run at a time (they reconcile the issues); a pull
+  # request's runs on their own, the newest replacing the older.
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'checks' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -30,31 +35,41 @@ jobs:
       - run: npm ci
 
       - name: Cache Playwright browser
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
-      - run: npx playwright install --with-deps --only-shell chromium
+      # Retried: the system packages it installs (apt) are sometimes
+      # unreachable for a moment, which used to lose the run (2026-11-11).
+      - name: Install Playwright browser
+        run: |
+          for attempt in 1 2 3; do
+            npx playwright install --with-deps --only-shell chromium && exit 0
+            echo "::warning::Installation de Playwright ratée (essai $attempt sur 3)"
+            sleep 30
+          done
+          exit 1
 
-      # A failing site doesn't fail the run: it's reported through the
-      # issues (next step), so GitHub doesn't also mail every 30 minutes.
+      # A failing site doesn't fail a monitoring run: it's reported through
+      # the issues (next step), so GitHub doesn't also mail every 30 minutes.
       - name: Tests
         id: tests
-        continue-on-error: true
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
         run: npx playwright test
         env:
           CHAMPIS_URL: ${{ vars.CHAMPIS_URL }}
 
       - name: Issues
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         run: node scripts/alert.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
       - name: Report (screenshots, traces)
-        if: ${{ steps.tests.outcome == 'failure' }}
-        uses: actions/upload-artifact@v4
+        # !cancelled(): also after the Tests step has failed a pull request's run.
+        if: ${{ !cancelled() && steps.tests.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
         with:
           name: rapport
           path: results/
