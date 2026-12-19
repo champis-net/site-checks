@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { champis, hostOf } from '../sites';
+import { champis, hostOf, mycocleApi } from '../sites';
 import { collectPageErrors, expectValidCertificate, openPage } from './helpers';
 
 const origin = new URL(champis.url).origin;
@@ -42,6 +42,20 @@ test.describe(hostOf(champis.url), () => {
     const errors = collectPageErrors(page);
     await openPage(page, `/species/${champis.species.id}`);
     await expect(page.locator('h1').first()).toContainText(champis.species.name);
+    expect(errors, 'erreurs JavaScript sur la page').toEqual([]);
+  });
+
+  test("clés de détermination : la liste et une clé Mycoclé s'affichent", async ({ page }) => {
+    // The page reads the Mycoclé keys from their API (api.mycolim.fr), in the
+    // browser; /keys#cle-{id}, where the old key discussions now lead, opens
+    // one of them in the viewer, steps read from the API too.
+    const { id } = mycocleApi.key;
+    const errors = collectPageErrors(page);
+    await openPage(page, `/keys#cle-${id}`);
+    await expect(page.locator('.DeterminationKeyViewer-choice').first(), `la clé ${id} ne s'ouvre pas`).toBeVisible();
+    await expect(page.locator('.ChampisKeysList-warning'), 'les clés Mycoclé ne se chargent pas').toHaveCount(0);
+    // Their rows download the .cle from the API (/keys/{id}/file).
+    await expect(page.locator('a.ChampisKeysList-item[href$="/file"]').first(), 'aucune clé Mycoclé dans la liste').toBeVisible();
     expect(errors, 'erreurs JavaScript sur la page').toEqual([]);
   });
 

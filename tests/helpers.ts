@@ -1,5 +1,5 @@
 import { connect } from 'node:tls';
-import { expect, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 // Days before the HTTPS certificate of `host` expires. Alert below 14:
 // Let's Encrypt certificates (all of these sites) renew 30 days ahead, so
@@ -41,4 +41,46 @@ export async function openPage(page: Page, url: string, maxMs = 5_000) {
   expect(response?.status(), `${url} répond ${response?.status()}`).toBe(200);
   expect(ms, `${url} a mis ${(ms / 1000).toFixed(1)} s à répondre`).toBeLessThan(maxMs);
   return ms;
+}
+
+// What hides the site at `url` from search engines, if anything: a noindex
+// in the X-Robots-Tag header or the robots meta tag of its home page (as
+// WordPress's "Discourage search engines" option, easily left on by a
+// migration or a pre-launch), or a robots.txt that shuts every robot out.
+// Empty when nothing does.
+export async function searchEngineBlocks(request: APIRequestContext, url: string): Promise<string[]> {
+  const blocks: string[] = [];
+  const noindex = /\b(noindex|none)\b/i;
+
+  const page = await request.get(url);
+  const header = page.headers()['x-robots-tag'] ?? '';
+  if (noindex.test(header)) blocks.push(`en-tête X-Robots-Tag : ${header}`);
+  for (const tag of (await page.text()).match(/<meta\b[^>]*>/gi) ?? []) {
+    const isRobots = /\bname\s*=\s*["']?(robots|googlebot)\b/i.test(tag);
+    const content = tag.match(/\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i)?.slice(1).join('') ?? '';
+    if (isRobots && noindex.test(content)) blocks.push(tag);
+  }
+
+  const robotsTxt = await request.get(new URL('/robots.txt', url).href);
+  if (robotsTxt.ok() && disallowsEveryRobot(await robotsTxt.text())) blocks.push('robots.txt : « Disallow: / » pour tous les robots');
+  return blocks;
+}
+
+// Whether a robots.txt has "Disallow: /" in the group of "User-agent: *".
+function disallowsEveryRobot(robotsTxt: string): boolean {
+  let agents: string[] = [];
+  let inRules = false;
+  for (const line of robotsTxt.split(/\r?\n/)) {
+    const [, field, value] = line.replace(/#.*/, '').trim().match(/^([\w-]+)\s*:\s*(.*)$/) ?? [];
+    if (!field) continue;
+    if (field.toLowerCase() === 'user-agent') {
+      // A User-agent line after rules starts the next group.
+      if (inRules) [agents, inRules] = [[], false];
+      agents.push(value);
+    } else {
+      inRules = true;
+      if (field.toLowerCase() === 'disallow' && value === '/' && agents.includes('*')) return true;
+    }
+  }
+  return false;
 }

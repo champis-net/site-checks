@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { hostOf, wordpressSites } from '../sites';
-import { expectValidCertificate, openPage } from './helpers';
+import { expectValidCertificate, openPage, searchEngineBlocks } from './helpers';
 
 // What WordPress prints instead of the site when PHP or the database fails
 // (French and English, depending on the site's language).
@@ -32,6 +32,10 @@ for (const site of wordpressSites) {
       expect(response.status(), `/wp-json/ répond ${response.status()}`).toBe(200);
       const { name } = await response.json();
       expect(decodeEntities(name)).toBe(site.name);
+    });
+
+    test("moteurs de recherche : le site ne leur est pas caché", async ({ request }) => {
+      expect(await searchEngineBlocks(request, site.url), 'le site est caché aux moteurs de recherche').toEqual([]);
     });
 
     test('certificat HTTPS : valable encore au moins 14 jours', async () => {
