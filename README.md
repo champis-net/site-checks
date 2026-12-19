@@ -1,6 +1,6 @@
 # site-checks
 
-Surveillance de champis.net et des sites des sociétés mycologiques :
+Surveillance de champis.net, des sites des sociétés mycologiques et de Mycolim :
 toutes les 30 minutes, GitHub Actions ouvre les sites dans un vrai
 navigateur (Playwright) et vérifie qu'ils fonctionnent. En cas de panne, une
 issue GitHub « Panne : <site> » est ouverte (d'où un e-mail), commentée si
@@ -12,9 +12,11 @@ la panne change, puis fermée toute seule au retour.
 |---|---|
 | champis.net, le forum Flarum | l'accueil s'affiche avec les dernières discussions, sans erreur JavaScript ; la discussion la plus récente s'ouvre avec ses messages ; la recherche trouve des discussions ; une fiche espèce s'affiche ; une photo envoyée s'affiche ; les anciennes adresses phpBB (`viewtopic.php`, `viewforum.php`, `download/file.php`, `index.php`) redirigent en 301 vers la bonne page (liste dans `sites.ts`, `legacyRedirects`) |
 | ia.champis.net | le service de reconnaissance est prêt (`/health`) |
-| smajoie.ch, mycotra.org, champignons-geneve.ch | l'accueil s'affiche, sans message d'erreur WordPress ; `/wp-json/` répond avec le nom du site |
+| smajoie.ch, mycotra.org, champignons-geneve.ch, mycolim.fr | l'accueil s'affiche, sans message d'erreur WordPress ; `/wp-json/` répond avec le nom du site |
+| mycolim.fr, en plus | les applis MycoNav Mobile (`/myconav/`) et Mycoclé Mobile (`/mycocle/`) s'ouvrent, sans erreur JavaScript ; `www.mycolim.fr`, `http://` et l'ancien domaine `mycolim.champis.net` redirigent en 301 vers mycolim.fr ; les anciennes adresses de MycoNav Mobile sur `mycolim.champis.net` servent la page qui transfère les inventaires (à garder jusqu'au 19/11/2027 au moins) |
+| api.mycolim.fr, l'API des clés Mycoclé | la liste des clés répond avec des clés à parcourir ; une clé donne ses étapes et son fichier ; les clés d'un taxon GBIF sont trouvées (fiches espèces) ; champis.net a le droit de lire l'API depuis le navigateur (CORS) ; le paquet hors-ligne de l'application est disponible |
 
-Partout : chaque page s'ouvre en moins de 5 s et le certificat HTTPS est
+Partout : chaque page (et la liste des clés Mycoclé) s'ouvre en moins de 5 s et le certificat HTTPS est
 valable encore au moins 14 jours. Un test raté est relancé une fois avant de compter comme
 une panne.
 
@@ -45,7 +47,9 @@ plus testé se ferme toute seule au passage suivant.
 Un site WordPress : une ligne dans `wordpressSites` (`sites.ts`), avec le
 nom que renvoie son `/wp-json/`. Un autre type de site : un fichier
 `tests/<site>.spec.ts` dont le `test.describe` porte le nom du site (c'est
-aussi le titre de son issue).
+aussi le titre de son issue). Un site WordPress qui a d'autres choses à
+vérifier (mycolim.fr) : les deux, avec le même nom - ses tests vont dans la
+même issue.
 
 ## En local
 

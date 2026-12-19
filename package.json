@@ -1,7 +1,7 @@
 {
   "name": "site-checks",
   "private": true,
-  "description": "Surveillance de champis.net et des sites des sociétés mycologiques",
+  "description": "Surveillance de champis.net, des sites des sociétés mycologiques et de Mycolim",
   "type": "commonjs",
   "scripts": {
     "test": "playwright test",
