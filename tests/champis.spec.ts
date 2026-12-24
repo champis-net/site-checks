@@ -54,8 +54,8 @@ test.describe(hostOf(champis.url), () => {
     await openPage(page, `/keys#cle-${id}`);
     await expect(page.locator('.DeterminationKeyViewer-choice').first(), `la clé ${id} ne s'ouvre pas`).toBeVisible();
     await expect(page.locator('.ChampisKeysList-warning'), 'les clés Mycoclé ne se chargent pas').toHaveCount(0);
-    // Their rows download the .cle from the API (/keys/{id}/file).
-    await expect(page.locator('a.ChampisKeysList-item[href$="/file"]').first(), 'aucune clé Mycoclé dans la liste').toBeVisible();
+    // Their rows have a link to the .cle on the API (/keys/{id}/file).
+    await expect(page.locator('.ChampisKeysList-item a[href$="/file"]').first(), 'aucune clé Mycoclé dans la liste').toBeVisible();
     expect(errors, 'erreurs JavaScript sur la page').toEqual([]);
   });
 
